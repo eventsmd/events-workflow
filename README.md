@@ -26,7 +26,7 @@ Telegram -> [SQS/Temporal] -> EventsWorkflow -> [OpenAI] -> [KLADR API] -> [SQS]
 ### Processing Pipeline
 
 1. **Save raw message** — persist the incoming Telegram message, link replies to the same incident
-2. **Parse message** — use OpenAI (`gpt-5-mini`) to extract structured data: organization, event type, timestamps, addresses
+2. **Parse message** — use OpenAI (`OPENAI_MODEL`) to extract structured data: organization, event type, timestamps, addresses
 3. **Save parsed data** — persist transcription and extracted addresses
 4. **Normalize addresses** — resolve addresses via the KLADR API; when multiple matches are found, use AI to pick the best one
 5. **Notify subscribers** — find users subscribed to affected streets (by KLADR prefix) and send notifications via SQS
@@ -59,6 +59,7 @@ All configuration is via environment variables. Names and defaults are unchanged
 | `DB_PASSWORD` | `postgres` | |
 | `TEMPORAL_URL` | `localhost:7233` | |
 | `OPENAI_API_KEY` | `placeholder` | |
+| `OPENAI_MODEL` | `gpt-5.6-terra` | Must support `/v1/chat/completions` |
 | `GEO_BASE_URL` | `http://localhost:8081` | |
 | `NATS_URL` | empty | empty ⇒ publish is skipped |
 | `NATS_USER` / `NATS_PASS` | empty | |

@@ -1,5 +1,5 @@
 // Package ai — OpenAI calls. Lightweight chat completions client on net/http
-// (instead of Spring AI): model gpt-5-mini, temperature 1.0, prompts are a literal
+// (instead of Spring AI): the model comes from OPENAI_MODEL, prompts are a literal
 // port of MessageParser.java / AddressPicker.java.
 package ai
 
@@ -13,8 +13,6 @@ import (
 	"time"
 )
 
-const model = "gpt-5-mini"
-
 // Retry defaults — Spring AI's RetryUtils.DEFAULT_RETRY_TEMPLATE retried
 // 429/5xx responses up to 10 attempts (2s initial backoff, ×5 multiplier)
 // INSIDE a single Temporal activity attempt. We cap attempts lower than
@@ -24,7 +22,7 @@ const model = "gpt-5-mini"
 // that outlasts this budget.
 //
 // There is deliberately no fixed per-request timeout. Java configured none
-// (Spring's RestClient defaults to no read timeout), so a slow gpt-5-mini
+// (Spring's RestClient defaults to no read timeout), so a slow model
 // call simply ran until Temporal killed the activity at 300s. A fixed cap
 // here caused the opposite: every call died at 45s with "Client.Timeout
 // exceeded while awaiting headers", and since a timeout is not a retryable
@@ -45,6 +43,7 @@ const (
 type Client struct {
 	baseURL string
 	apiKey  string
+	model   string
 	http    *http.Client
 
 	retryMaxAttempts  int
@@ -53,8 +52,8 @@ type Client struct {
 	maxRequestTimeout time.Duration
 }
 
-func NewClient(baseURL, apiKey string) *Client {
-	return &Client{baseURL: baseURL, apiKey: apiKey,
+func NewClient(baseURL, apiKey, model string) *Client {
+	return &Client{baseURL: baseURL, apiKey: apiKey, model: model,
 		// No http.Client.Timeout: the per-attempt deadline comes from the
 		// context (attemptCtx), so a slow call can use the activity budget.
 		http:              &http.Client{},
@@ -65,10 +64,11 @@ func NewClient(baseURL, apiKey string) *Client {
 	}
 }
 
+// chatRequest deliberately has no temperature: newer reasoning models restrict
+// it, and the 1.0 sent previously is the API default anyway.
 type chatRequest struct {
-	Model       string        `json:"model"`
-	Temperature float64       `json:"temperature"`
-	Messages    []chatMessage `json:"messages"`
+	Model    string        `json:"model"`
+	Messages []chatMessage `json:"messages"`
 }
 
 type chatMessage struct {
@@ -91,9 +91,8 @@ type chatResponse struct {
 // 429 burst that Java absorbed exhaust Temporal's 3 activity attempts.
 func (c *Client) Chat(ctx context.Context, prompt string) (string, error) {
 	body, err := json.Marshal(chatRequest{
-		Model:       model,
-		Temperature: 1.0,
-		Messages:    []chatMessage{{Role: "user", Content: prompt}},
+		Model:    c.model,
+		Messages: []chatMessage{{Role: "user", Content: prompt}},
 	})
 	if err != nil {
 		return "", err

@@ -19,6 +19,7 @@ type Config struct {
 	TemporalURL       string
 	OpenAIAPIKey      string
 	OpenAIBaseURL     string
+	OpenAIModel       string
 	GeoBaseURL        string
 	NATSURL           string
 	NATSUser          string
@@ -38,6 +39,7 @@ func Load() Config {
 		TemporalURL:       env("TEMPORAL_URL", "localhost:7233"),
 		OpenAIAPIKey:      env("OPENAI_API_KEY", "placeholder"),
 		OpenAIBaseURL:     env("OPENAI_BASE_URL", "https://api.openai.com"),
+		OpenAIModel:       env("OPENAI_MODEL", "gpt-5.6-terra"),
 		GeoBaseURL:        env("GEO_BASE_URL", "http://localhost:8081"),
 		NATSURL:           env("NATS_URL", ""),
 		NATSUser:          env("NATS_USER", ""),

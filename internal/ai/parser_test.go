@@ -25,15 +25,19 @@ func fakeOpenAI(t *testing.T, content string, lastPrompt *string) *Client {
 			t.Errorf("auth %q", got)
 		}
 		var req struct {
-			Model       string  `json:"model"`
-			Temperature float64 `json:"temperature"`
+			Model       string   `json:"model"`
+			Temperature *float64 `json:"temperature"`
 			Messages    []struct {
 				Role, Content string
 			} `json:"messages"`
 		}
 		json.NewDecoder(r.Body).Decode(&req)
-		if req.Model != "gpt-5-mini" || req.Temperature != 1.0 {
-			t.Errorf("model=%s temp=%v", req.Model, req.Temperature)
+		if req.Model != "test-model" {
+			t.Errorf("model=%s, want the configured one", req.Model)
+		}
+		// Reasoning models restrict temperature, so it must not be sent.
+		if req.Temperature != nil {
+			t.Errorf("temperature must be omitted, got %v", *req.Temperature)
 		}
 		if lastPrompt != nil && len(req.Messages) == 1 {
 			*lastPrompt = req.Messages[0].Content
@@ -45,7 +49,7 @@ func fakeOpenAI(t *testing.T, content string, lastPrompt *string) *Client {
 		})
 	}))
 	t.Cleanup(srv.Close)
-	return NewClient(srv.URL, "test-key")
+	return NewClient(srv.URL, "test-key", "test-model")
 }
 
 func TestParse_ValidJSON_AssignsAddressIDs(t *testing.T) {

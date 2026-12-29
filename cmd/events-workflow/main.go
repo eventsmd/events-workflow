@@ -60,7 +60,7 @@ func run() error {
 	})
 	defer publisher.Close()
 
-	aiClient := ai.NewClient(cfg.OpenAIBaseURL, cfg.OpenAIAPIKey)
+	aiClient := ai.NewClient(cfg.OpenAIBaseURL, cfg.OpenAIAPIKey, cfg.OpenAIModel)
 	activities := &workflows.Activities{
 		Store:     store.New(pool),
 		Parser:    ai.NewMessageParser(aiClient),

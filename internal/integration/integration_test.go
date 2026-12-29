@@ -152,7 +152,7 @@ func TestFullWorkflow(t *testing.T) {
 	}
 
 	// --- worker
-	aiClient := ai.NewClient(aiSrv.URL, "test")
+	aiClient := ai.NewClient(aiSrv.URL, "test", "test-model")
 	activities := &workflows.Activities{
 		Store:     st,
 		Parser:    ai.NewMessageParser(aiClient),

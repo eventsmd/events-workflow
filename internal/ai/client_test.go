@@ -16,7 +16,7 @@ import (
 // attempts themselves are no longer part of this arithmetic: each one is
 // bounded by the activity context deadline (see attemptCtx).
 func TestRetryBackoff_FitsInsideActivityBudget(t *testing.T) {
-	c := NewClient("http://example.invalid", "key")
+	c := NewClient("http://example.invalid", "key", "test-model")
 
 	const activityBudget = 5 * time.Minute
 	backoff := c.retryInitialWait
@@ -36,10 +36,10 @@ func TestRetryBackoff_FitsInsideActivityBudget(t *testing.T) {
 // (Client.Timeout exceeded while awaiting headers)". A fixed
 // http.Client.Timeout caps every call regardless of how much activity
 // budget is left; Java (Spring RestClient, no read timeout configured)
-// had no such cap and let a slow gpt-5-mini call run until Temporal's
+// had no such cap and let a slow model call run until Temporal's
 // StartToCloseTimeout. The deadline must come from the context instead.
 func TestNewClient_HasNoFixedRequestTimeout(t *testing.T) {
-	if to := NewClient("http://example.invalid", "key").http.Timeout; to != 0 {
+	if to := NewClient("http://example.invalid", "key", "test-model").http.Timeout; to != 0 {
 		t.Fatalf("http.Client.Timeout = %v, want 0 so the context deadline governs", to)
 	}
 }
@@ -56,7 +56,7 @@ func TestClient_Chat_ContextDeadlineOutranksSafetyNet(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL, "test-key")
+	c := NewClient(srv.URL, "test-key", "test-model")
 	c.maxRequestTimeout = 50 * time.Millisecond // would abort the call if it applied
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -83,7 +83,7 @@ func TestClient_Chat_SafetyNetBoundsDeadlinelessContext(t *testing.T) {
 	// Deferred LIFO: unblock the handler first, otherwise srv.Close waits on it forever.
 	defer close(block)
 
-	c := NewClient(srv.URL, "test-key")
+	c := NewClient(srv.URL, "test-key", "test-model")
 	c.retryMaxAttempts = 1                      // isolate a single attempt's timeout behavior
 	c.maxRequestTimeout = 50 * time.Millisecond // fast for the test
 
@@ -101,7 +101,7 @@ func TestClient_Chat_SafetyNetBoundsDeadlinelessContext(t *testing.T) {
 }
 
 func fastRetryClient(baseURL string) *Client {
-	c := NewClient(baseURL, "test-key")
+	c := NewClient(baseURL, "test-key", "test-model")
 	// Keep the test fast: same shape (max attempts, ×5 multiplier), tiny waits.
 	c.retryInitialWait = time.Millisecond
 	return c
@@ -210,7 +210,7 @@ func TestClient_Chat_HonorsContextCancellation(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL, "test-key")
+	c := NewClient(srv.URL, "test-key", "test-model")
 	c.retryInitialWait = time.Hour // would hang the test if ctx weren't honored
 
 	ctx, cancel := context.WithCancel(context.Background())
